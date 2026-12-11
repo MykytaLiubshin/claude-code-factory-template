@@ -8,7 +8,7 @@ Target: an admin-only refund endpoint that charges back through the payment clie
 Phase 0 — Decisions & prerequisites (locked)
 
 * ✅ Approach: one service function in one transaction; the route stays thin.
-* ✅ Partial refunds allowed; the sum of refunds never passes the order total (ADR-0001).
+* ✅ Partial refunds allowed; the sum of refunds never passes the order total (ADR-0006).
 * ✅ Out of scope: web app UI, separate shipping refunds.
 
 Phase 1 — Schema (AC1)

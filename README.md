@@ -51,11 +51,12 @@ between.
   rules/       path-scoped coding rules for src/ and tests/
   settings.json
 factory/
-  specs/       one spec per ticket (example: PROJ-101)
-  plans/       one phased plan per spec (example: PROJ-101)
+  specs/       one spec per ticket
+  plans/       one phased plan per spec
   adr/         TEMPLATE.md for decisions
   metrics/     runs, findings and reports (written by tools/metrics.mjs)
-ADRs.md        the decision log (one example ADR)
+ADRs.md        the decision log (empty)
+examples/      the same layout after real use: spec, plan, Change Map, metrics, ADRs
 ```
 
 ## Install into your repo
@@ -102,12 +103,12 @@ node .claude/tools/metrics.mjs label <id> accepted
 node .claude/tools/metrics.mjs report
 ```
 
-## Example
+## Examples
 
-`factory/specs/PROJ-101.md` and `factory/plans/PROJ-101.md` show a made-up ticket
-("refund an order") as it looks after `/spec-writer` and `/factory-plan`: numbered
-Given / When / Then acceptance criteria, a phased plan that cites them, a file budget, and
-the traps the plan must meet.
+[`examples/`](examples/) shows every file the factory writes, for one made-up ticket
+("refund an order"): the spec, the plan, the Change Map reviewers read first, the metrics
+of three real builds (tokens, minutes, findings, reviewer precision), and the decision log
+behind the factory's design. The run numbers are real; names and code are anonymized.
 
 ## License
 
