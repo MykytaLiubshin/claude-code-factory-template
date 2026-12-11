@@ -8,7 +8,6 @@ import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..').replace(/\\/g, '/')
-const short = 'api'
 const reviewer = 'reviewer'
 const securityReviewer = 'security-reviewer'
 const PLAN = 'factory/plans/K.md'
@@ -108,20 +107,6 @@ test('refactor levels: default 5, cap at 8 on Opus high, 7 on Opus medium, 3 low
   assert.equal(out.refactorLevel, 5)
   ;({ out } = await run({ plan: PLAN, refactorLevel: 0 }))
   assert.equal(out.refactorLevel, 1)
-})
-
-test('agentPrefix names the parent-folder agents', async () => {
-  const pre = `${short}-`
-  const { out, calls } = await run({ plan: PLAN, autoFix: true, agentPrefix: pre })
-  const types = Object.fromEntries(calls.map((c) => [c.label, c.type]))
-  assert.equal(types['implement:u'], `${pre}implementer`)
-  assert.equal(types['refactor:u'], `${pre}refactorer`)
-  assert.equal(types['simplify:u'], `${pre}refactorer`)
-  assert.equal(types['fix:u'], `${pre}fixer`)
-  assert.equal(types['review:u'], `${pre}${reviewer}`)
-  assert.equal(types['security:u'], `${pre}${securityReviewer}`)
-  assert.equal(types['check-plan'], 'Explore')
-  assert.equal(out.agentPrefix, pre)
 })
 
 // Item 2: "ready" no longer skips the fix round.

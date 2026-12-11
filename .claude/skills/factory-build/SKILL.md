@@ -45,10 +45,6 @@ later labels findings with `node .claude/tools/metrics.mjs label <id> accepted|d
 that is the reviewer-precision metric. `node .claude/tools/metrics.mjs report` writes
 `factory/metrics/report.md`.
 
-If this session was opened in the parent folder (the repo's agents aren't listed), run
-`node .claude/tools/root-agents.mjs` once and pass `"agentPrefix": "be-"` to the
-workflow, so it uses the parent-folder copies of the agents, hooks included.
-
 Then report per unit: branch, worktree, test and flake8 lines, the refactor result (scan
 items, edits, size before and after, whether checks matched, map and patch paths), the
 simplify result if one ran, the security pass (checklist ids it checked, findings), whether a fix round ran and how it was checked (`reReview`: recheck, full or skipped), and the remaining findings with their source (review or security). Nothing is committed or pushed (a hook blocks it):

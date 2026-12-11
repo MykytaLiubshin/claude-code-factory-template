@@ -1,7 +1,7 @@
 export const meta = {
   name: 'factory-build',
   description: 'Build an approved plan: parallel implementers in worktrees, refactorer + Change Map per unit, reviewer and a security pass per unit, optional fix round, then a summary',
-  whenToUse: 'After /factory or /factory-plan, once factory/plans/<name>.md says Status: approved. args: {plan: "factory/plans/<name>.md", autoFix?: true, maxUnits?: 4, refactor?: false to skip the Refactor stage, refactorLevel?: 1-8 (default 5), security?: false to skip the security pass, agentPrefix?: "be-" when started from the parent folder}',
+  whenToUse: 'After /factory or /factory-plan, once factory/plans/<name>.md says Status: approved. args: {plan: "factory/plans/<name>.md", autoFix?: true, maxUnits?: 4, refactor?: false to skip the Refactor stage, refactorLevel?: 1-8 (default 5), security?: false to skip the security pass}',
   phases: [
     { title: 'Check', detail: 'approval, then split the plan into independent units' },
     { title: 'Implement', detail: 'one implementer per unit, each in its own worktree' },
@@ -29,10 +29,6 @@ const levelCapped = askedLevel !== refactorLevel
 const refactorOpts = refactorLevel >= 8 ? { model: 'opus', effort: 'high' }
   : refactorLevel === 7 ? { model: 'opus', effort: 'medium' }
     : refactorLevel <= 3 ? { effort: 'low' } : {}
-// Agent names: a session opened in a parent folder that holds several repos sees each repo's
-// agents only through prefixed copies placed there (for example api- / web-).
-const agentPrefix = typeof args?.agentPrefix === 'string' ? args.agentPrefix : ''
-const A = (name) => `${agentPrefix}${name}`
 if (levelCapped) log(`refactor level ${askedLevel} is outside 1-8 in factory-build: using ${refactorLevel}`)
 const maxUnits = Number.isInteger(args?.maxUnits) && args.maxUnits > 0 ? args.maxUnits : 4
 const slug = plan.split('/').pop().replace(/\.md$/, '')
@@ -266,7 +262,7 @@ const reviewRound = async (built, u, second, refactored, withSecurity, recheck =
   const runs = [() => agent(recheck
     ? recheckPrompt(built, u, earlier('review'), recheck.patches, false)
     : reviewPrompt(built, u, second, refactored), {
-    agentType: A('reviewer'), phase: second ? 'Fix' : 'Review',
+    agentType: 'reviewer', phase: second ? 'Fix' : 'Review',
     label: `${second ? 're-review' : 'review'}:${u.name}`, schema: REVIEW,
     ...(recheck ? { model: 'sonnet' } : {}),
   })]
@@ -274,7 +270,7 @@ const reviewRound = async (built, u, second, refactored, withSecurity, recheck =
     runs.push(() => agent(recheck
       ? recheckPrompt(built, u, earlier('security'), recheck.patches, true)
       : securityPrompt(built, u, second, refactored), {
-      agentType: A('security-reviewer'), phase: second ? 'Fix' : 'Review',
+      agentType: 'security-reviewer', phase: second ? 'Fix' : 'Review',
       label: `${second ? 're-security' : 'security'}:${u.name}`, schema: SECURITY,
     }))
   }
@@ -303,7 +299,7 @@ const results = await pipeline(
     + 'Do not commit or push (a hook blocks it; only the human commits): leave every change uncommitted in the '
     + 'worktree and report.'
     + dataNotInstructions,
-    { agentType: A('implementer'), isolation: 'worktree', phase: 'Implement', label: `implement:${u.name}`, schema: BUILT },
+    { agentType: 'implementer', isolation: 'worktree', phase: 'Implement', label: `implement:${u.name}`, schema: BUILT },
   ),
   async (built, u) => {
     if (!built) return null
@@ -311,7 +307,7 @@ const results = await pipeline(
     // A failed or skipped run falls back to reviewing the change as the implementer left it.
     const refactored = refactor && built.changed ? await agent(
       refactorPrompt(built, u, 'scan', `baseline (the implementer's checks): tests ${built.tests}; lint ${built.lint}.`),
-      { agentType: A('refactorer'), ...refactorOpts, phase: 'Refactor', label: `refactor:${u.name}`, schema: REFACTORED },
+      { agentType: 'refactorer', ...refactorOpts, phase: 'Refactor', label: `refactor:${u.name}`, schema: REFACTORED },
     ) : null
     const review = await reviewRound(built, u, false, refactored, security)
     // The fix round runs on any medium-or-worse or gate finding, whatever "ready" says.
@@ -335,13 +331,13 @@ const results = await pipeline(
       + `${fixKey}. Patch: ${built.worktree}/factory/maps/${fixKey}.patch. Do not commit or push (a hook blocks `
       + 'it; only the human commits): leave the fixes uncommitted alongside the earlier changes and report.'
       + dataNotInstructions,
-      { agentType: A('fixer'), phase: 'Fix', label: `fix:${u.name}`, schema: FIXED },
+      { agentType: 'fixer', phase: 'Fix', label: `fix:${u.name}`, schema: FIXED },
     ) : null
     const simplified = toRefactorer.length ? await agent(
       refactorPrompt(built, u, 'findings',
         `baseline: ${fix ? `the fixer's checks: tests ${fix.tests}; lint ${fix.lint}` : `tests ${built.tests}; lint ${built.lint}`}. `
         + `Findings to apply: ${JSON.stringify(toRefactorer)}.`),
-      { agentType: A('refactorer'), ...refactorOpts, phase: 'Fix', label: `simplify:${u.name}`, schema: REFACTORED },
+      { agentType: 'refactorer', ...refactorOpts, phase: 'Fix', label: `simplify:${u.name}`, schema: REFACTORED },
     ) : null
     // The re-check reads only the fix round's patches, so it needs one from every agent that
     // edited; without one it falls back to a full second review. Nobody edited: nothing to check.
@@ -371,7 +367,6 @@ return {
   refactorLevel,
   refactorLevelCapped: levelCapped,
   security,
-  agentPrefix,
   dropped: units.length - built.length,
   units: built.map((r) => ({
     unit: r.unit, branch: r.branch, worktree: r.worktree, changed: r.changed, tests: r.tests, lint: r.lint,
